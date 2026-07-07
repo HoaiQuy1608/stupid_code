@@ -18,3 +18,12 @@ venv/
 
 # pytest cache (nếu dùng sau này)
 .pytest_cache/
+
+# Frontend (React/Vite) - nằm trong cloud-native-playwright-testing/Frontend
+cloud-native-playwright-testing/Frontend/node_modules/
+cloud-native-playwright-testing/Frontend/dist/
+cloud-native-playwright-testing/Frontend/dist-ssr/
+cloud-native-playwright-testing/Frontend/*.local
+cloud-native-playwright-testing/Frontend/npm-debug.log*
+cloud-native-playwright-testing/Frontend/yarn-debug.log*
+cloud-native-playwright-testing/Frontend/yarn-error.log*
