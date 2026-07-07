@@ -17,13 +17,10 @@ def handle_get_history():
         table_name = os.environ.get('TEST_HISTORY_TABLE')
         if not table_name:
             return {'statusCode': 500, 'body': json.dumps({'message': 'Thiếu biến môi trường TEST_HISTORY_TABLE'})}
-            
         table = dynamodb.Table(table_name)
         response = table.scan()
         items = response.get('Items', [])
-
         items.sort(key=lambda x: x.get('started_at', ''), reverse=True)
-        
         return {
             'statusCode': 200,
             'headers': {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'},
@@ -31,21 +28,19 @@ def handle_get_history():
         }
     except Exception as e:
         logger.error(f"Error fetching history: {str(e)}")
-        return {'statusCode': 500, 'body': json.dumps({'message': 'Lỗi server', 'error': str(e)})}
+        return {'statusCode': 500, 'body': json.dumps({'error': str(e)})}
 
 def handle_get_reports():
     try:
         table_name = os.environ.get('TEST_HISTORY_TABLE')
         if not table_name:
             return {'statusCode': 500, 'body': json.dumps({'message': 'Thiếu biến môi trường TEST_HISTORY_TABLE'})}
-            
         table = dynamodb.Table(table_name)
         response = table.scan(
             FilterExpression=Attr('status').eq('success') & Attr('report_url').exists()
         )
         items = response.get('Items', [])
         items.sort(key=lambda x: x.get('started_at', ''), reverse=True)
-        
         return {
             'statusCode': 200,
             'headers': {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'},
@@ -53,13 +48,12 @@ def handle_get_reports():
         }
     except Exception as e:
         logger.error(f"Error fetching reports: {str(e)}")
-        return {'statusCode': 500, 'body': json.dumps({'message': 'Lỗi server', 'error': str(e)})}
+        return {'statusCode': 500, 'body': json.dumps({'error': str(e)})}
 
 def handle_get_schedules():
     try:
         response = scheduler.list_schedules()
         schedules = response.get('Schedules', [])
-        
         return {
             'statusCode': 200,
             'headers': {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'},
@@ -67,14 +61,13 @@ def handle_get_schedules():
         }
     except Exception as e:
         logger.error(f"Error fetching schedules: {str(e)}")
-        return {'statusCode': 500, 'body': json.dumps({'message': 'Lỗi server, hãy đảm bảo Lambda có quyền scheduler:ListSchedules', 'error': str(e)})}
+        return {'statusCode': 500, 'body': json.dumps({'error': str(e)})}
 
 def handle_get_test_suites():
     try:
         table_name = os.environ.get('TEST_SUITES_TABLE')
         if not table_name:
             return {'statusCode': 500, 'body': json.dumps({'message': 'Thiếu biến môi trường TEST_SUITES_TABLE'})}
-            
         table = dynamodb.Table(table_name)
         response = table.scan()
         return {
@@ -84,13 +77,12 @@ def handle_get_test_suites():
         }
     except Exception as e:
         logger.error(f"Error fetching test suites: {str(e)}")
-        return {'statusCode': 500, 'body': json.dumps({'message': 'Lỗi server', 'error': str(e)})}
+        return {'statusCode': 500, 'body': json.dumps({'error': str(e)})}
 
 def handle_post_test_suites(body):
     try:
         table_name = os.environ.get('TEST_SUITES_TABLE')
         table = dynamodb.Table(table_name)
-        
         suite_id = body.get('suite_id') or str(uuid.uuid4())
         item = {
             'suite_id': suite_id,
@@ -113,7 +105,6 @@ def handle_get_emails():
         table_name = os.environ.get('EMAIL_CONFIG_TABLE')
         if not table_name:
             return {'statusCode': 500, 'body': json.dumps({'message': 'Thiếu biến môi trường EMAIL_CONFIG_TABLE'})}
-            
         table = dynamodb.Table(table_name)
         response = table.scan()
         return {
@@ -128,11 +119,9 @@ def handle_post_emails(body):
     try:
         table_name = os.environ.get('EMAIL_CONFIG_TABLE')
         table = dynamodb.Table(table_name)
-        
         email_address = body.get('email_address')
         if not email_address:
             return {'statusCode': 400, 'body': json.dumps({'message': 'Thiếu email_address'})}
-            
         item = {
             'email_address': email_address,
             'active': body.get('active', True)
@@ -154,27 +143,22 @@ def handle_get_stats():
         table = dynamodb.Table(table_name)
         response = table.scan()
         items = response.get('Items', [])
-        
         total = len(items)
         passed = sum(1 for i in items if i.get('status') == 'success')
         failed = sum(1 for i in items if i.get('status') == 'failed')
         running = sum(1 for i in items if i.get('status') == 'running')
-        
         items.sort(key=lambda x: x.get('started_at', ''), reverse=True)
         recent = items[:10]
-        
         stats = [
             {'id': 'today', 'label': 'Lần chạy hôm nay', 'value': str(total), 'sub': f'{total} lượt kiểm thử'},
             {'id': 'passRate', 'label': 'Tỷ lệ Pass', 'value': f'{round((passed/total*100) if total>0 else 0)}%', 'sub': f'{passed}/{total} test cases'},
             {'id': 'running', 'label': 'Đang chạy', 'value': str(running), 'sub': f'{running} tiến trình', 'running': running > 0},
             {'id': 'errors', 'label': 'Lỗi', 'value': str(failed), 'sub': f'{failed} lần thất bại'},
         ]
-        
         pie_data = []
         if passed > 0: pie_data.append({'name': 'Pass', 'value': passed, 'color': '#10b981'})
         if failed > 0: pie_data.append({'name': 'Fail', 'value': failed, 'color': '#ef4444'})
         if not pie_data: pie_data = [{'name': 'Chưa có dữ liệu', 'value': 1, 'color': '#e2e8f0'}]
-        
         return {
             'statusCode': 200,
             'headers': {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'},
@@ -236,14 +220,11 @@ def handle_get_ai_insights():
     }
 
 def lambda_handler(event, context):
-    """
-    Nhận request từ API Gateway và phân luồng (Routing) dựa trên đường dẫn.
-    """
     try:
         logger.info(f"Received event from API Gateway: {json.dumps(event)}")
         raw_path = event.get('rawPath', '/trigger')
         http_method = event.get('requestContext', {}).get('http', {}).get('method', 'POST')
-        
+
         if raw_path == '/history' and http_method == 'GET':
             return handle_get_history()
         elif raw_path == '/reports' and http_method == 'GET':
@@ -273,7 +254,6 @@ def lambda_handler(event, context):
         if 'requestContext' in event:
             groups = []
             jwt_claims = event['requestContext'].get('authorizer', {}).get('jwt', {}).get('claims', {})
-            
             if 'cognito:groups' in jwt_claims:
                 cognito_groups = jwt_claims['cognito:groups']
                 if isinstance(cognito_groups, list):
@@ -281,63 +261,44 @@ def lambda_handler(event, context):
                 elif isinstance(cognito_groups, str):
                     cleaned = cognito_groups.strip('[]')
                     groups = [g.strip() for g in cleaned.split(',') if g.strip()]
-            
             allowed_groups = ['Admin', 'QA']
             if not any(g in allowed_groups for g in groups):
-                logger.warning(f"Truy cập bị từ chối. User groups: {groups}")
+                logger.warning(f"Access denied. User groups: {groups}")
                 return {
                     'statusCode': 403,
-                    'headers': {
-                        'Content-Type': 'application/json',
-                        'Access-Control-Allow-Origin': '*'
-                    },
-                    'body': json.dumps({
-                        'message': 'Forbidden: Bạn không có quyền chạy kiểm thử. Chỉ nhóm Admin hoặc QA mới được phép.'
-                    }, ensure_ascii=False)
+                    'headers': {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'},
+                    'body': json.dumps({'message': 'Forbidden: Bạn không có quyền chạy kiểm thử. Chỉ nhóm Admin hoặc QA mới được phép.'}, ensure_ascii=False)
                 }
 
         queue_url = os.environ['TASK_QUEUE_URL']
-        
         body = {}
         if 'body' in event and event['body']:
             if isinstance(event['body'], str):
                 body = json.loads(event['body'])
             else:
                 body = event['body']
-                
         if 'task_id' not in body:
             body['task_id'] = str(uuid.uuid4())
-            
+
         logger.info(f"Prepared message for SQS: {json.dumps(body)}")
-        
         response = sqs.send_message(
             QueueUrl=queue_url,
             MessageBody=json.dumps(body)
         )
-        
-        logger.info(f"Message sent to SQS successfully, MessageId: {response['MessageId']}")
-        
+        logger.info(f"Message sent to SQS, MessageId: {response['MessageId']}")
         return {
             'statusCode': 200,
-            'headers': {
-                'Content-Type': 'application/json',
-                'Access-Control-Allow-Origin': '*'
-            },
+            'headers': {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'},
             'body': json.dumps({
                 'message': 'Yêu cầu kiểm thử đã được tiếp nhận',
                 'task_id': body['task_id'],
                 'message_id': response['MessageId']
-            })
+            }, ensure_ascii=False)
         }
     except Exception as e:
         logger.error(f"Error processing API request: {str(e)}")
         return {
             'statusCode': 500,
-            'headers': {
-                'Content-Type': 'application/json'
-            },
-            'body': json.dumps({
-                'message': 'Đã có lỗi xảy ra trên server',
-                'error': str(e)
-            })
+            'headers': {'Content-Type': 'application/json'},
+            'body': json.dumps({'message': 'Đã có lỗi xảy ra trên server', 'error': str(e)}, ensure_ascii=False)
         }
