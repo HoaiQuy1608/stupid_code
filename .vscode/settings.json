@@ -1,0 +1,8 @@
+{
+  "python.analysis.extraPaths": [
+    "./lambda-backend",
+    "./lambda-coordinator",
+    "./lambda-error-handler",
+    "./lambda-postprocessing"
+  ]
+}

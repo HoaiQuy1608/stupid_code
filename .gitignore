@@ -1,0 +1,20 @@
+# Python cache - tự động sinh ra khi chạy local, không cần commit vào Git
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environment (nếu có)
+.env
+.venv
+venv/
+
+# VS Code (đã có .vscode/settings.json nhưng các file cá nhân khác thì bỏ qua)
+.vscode/*
+!.vscode/settings.json
+
+# macOS
+.DS_Store
+
+# pytest cache (nếu dùng sau này)
+.pytest_cache/
